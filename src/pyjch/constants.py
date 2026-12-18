@@ -10,16 +10,6 @@ the player code's 16-bit operands (relocation-safe -- no fixed-address
 assumption).
 """
 
-# SID register map -- hardware facts shared via ``pysidtracker.registers``.
-from pysidtracker import registers as _registers
-
-SID_BASE = _registers.SID_BASE
-SID_REG_COUNT = _registers.SID_REG_COUNT
-SID_VOICE_OFFSET = _registers.SID_VOICE_OFFSET
-PW_HI_REGS = _registers.PW_HI_REGS
-
-VOICES = _registers.SID_VOICES
-
 # Per-tune immediates and pointer-table bases live in the player code as
 # instruction operands.  The reader locates them by their surrounding
 # instruction bytes (a ``pysidtracker`` ``CodePattern`` masked search) rather
@@ -36,12 +26,6 @@ ORDERLIST_PTR_TABLE = 0x010  # $1010: per-subtune orderlist ptr pairs (8/subtune
 FREQ_LO = 0x21F  # $121F: note frequency table, interleaved 16-bit entries (low bytes)
 FREQ_HI = 0x220  # $1220: the same entries' high bytes
 FREQ_TABLE_LEN = 0x60  # notes before the table runs into the work cells at $12DF
-
-# C64 frame timing (documented hardware facts, shared).
-PAL_CLOCK_HZ = _registers.PAL_CLOCK_HZ
-PAL_CYCLES_PER_FRAME = _registers.PAL_CYCLES_PER_FRAME
-NTSC_CLOCK_HZ = _registers.NTSC_CLOCK_HZ
-NTSC_CYCLES_PER_FRAME = _registers.NTSC_CYCLES_PER_FRAME
 
 # Standard JCH NewPlayer entry points (PSID header normally matches).
 DEFAULT_LOAD = 0x1000

@@ -3,6 +3,7 @@
 import struct
 
 import pytest
+from pysidtracker.registers import SID_VOICES
 
 from pyjch import constants, reader
 from pyjch.errors import SidParseError
@@ -37,7 +38,7 @@ def test_orderlist_and_subpattern_pointers(relpath, hvsc):
     """Orderlist and subpattern pointers resolve into the loaded image."""
     tune_path = hvsc(relpath)
     song = reader.read(tune_path)
-    for voice in range(constants.VOICES):
+    for voice in range(SID_VOICES):
         addr = song.orderlist_ptr(0, voice)
         assert song.load_addr <= addr < song.load_addr + len(song.image)
     # Subpattern 0 resolves to some address (data may be sparse).
