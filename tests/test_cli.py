@@ -11,7 +11,7 @@ import pytest
 
 from pysidtracker import SidError, discover_formats, read_reglog
 from pysidtracker import maincli
-from pysidtracker.header import write_psid
+from pypsid import write_psid
 
 from pyjch.cli_plugin import FORMAT
 from tests import _synth_v20 as synth

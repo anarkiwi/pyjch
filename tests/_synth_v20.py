@@ -11,7 +11,7 @@ only for the byte-pattern discovery), so it is validated structurally, not
 byte-exactly -- the byte-exact guarantee lives in the HVSC sidtrace oracle tests.
 """
 
-from pysidtracker.header import write_psid
+from pypsid import write_psid
 
 LOAD = 0x1000
 
