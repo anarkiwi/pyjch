@@ -10,6 +10,10 @@ env:
   MKL_NUM_THREADS: "2"
   OPENBLAS_NUM_THREADS: "2"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
