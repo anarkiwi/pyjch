@@ -43,6 +43,7 @@ from pyjch.newplayer import NewPlayerModel
 from pyjch.reader import JchSidParser
 from pysidtracker import SidImage
 from tests._driver import NP25_BASES, make_driver
+from tests.test_editor import _voice_sequences
 from pysidtracker.detect import PlayroutineKind
 
 # The V0x layout the byte-exact player replays (proven against the oracle in
@@ -275,32 +276,6 @@ DRIVER = make_driver()
 # A family tune with a sequence exceeding the 96-row cap: exercises the
 # lossless split in the editor writer end-to-end against real data.
 SPLIT_REPRESENTATIVE = "MUSICIANS/D/DRAX/Worktunes/KLKLK.sid"
-
-
-def _voice_sequences(prg, profile, voice):
-    """Walk the emitted order list for ``voice`` -> list of chunk-body byte lists."""
-    load = prg[0] | (prg[1] << 8)
-    img = prg[2:]
-    byte = lambda addr: img[addr - load]  # noqa: E731
-    word = lambda addr: byte(addr) | (byte(addr + 1) << 8)  # noqa: E731
-    seqlo = word(profile.ptr_addr(profile.idx_seqlo))
-    seqhi = word(profile.ptr_addr(profile.idx_seqhi))
-
-    def seq_body(idx):
-        addr = byte(seqlo + idx) | (byte(seqhi + idx) << 8)
-        out = []
-        while byte(addr) != 0x7F:
-            out.append(byte(addr))
-            addr += 1
-        return out
-
-    addr = word(profile.ptr_addr(profile.idx_order[voice]))
-    bodies = []
-    while byte(addr) not in (0xFE, 0xFF):
-        if byte(addr) < 0x80:
-            bodies.append(seq_body(byte(addr)))
-        addr += 1
-    return bodies
 
 
 def test_pattern_split_roundtrip_real_tune(hvsc):

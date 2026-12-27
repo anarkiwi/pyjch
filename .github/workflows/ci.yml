@@ -34,6 +34,13 @@ jobs:
         run: black --check src/pyjch tests scripts
       - name: pylint
         run: pylint src/pyjch tests scripts
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pysayme
+          key: pysayme-${{ runner.os }}-${{ matrix.python-version }}-${{ hashFiles('pyproject.toml') }}
+          restore-keys: pysayme-${{ runner.os }}-${{ matrix.python-version }}-
+      - name: pysayme
+        run: pysayme check --behaviour
       - uses: anarkiwi/pysidtracker/.github/actions/cache@v0.69.0
         with:
           key: ${{ hashFiles('tests/**/*.py') }}
@@ -43,7 +50,7 @@ jobs:
         # cache action restores and pre-fetches. Oracle byte-exact tests run in
         # the dedicated ``oracle`` job below.
         if: matrix.python-version != '3.12'
-        run: pytest --cov=pyjch --cov-report=term-missing --cov-fail-under=85
+        run: pytest -p no:pysayme --cov=pyjch --cov-report=term-missing --cov-fail-under=85
       - name: pytest + coverage (> 85%), sysmon
         # Python 3.12's line tracer slows the generated playspec code about
         # 1000-fold; the sysmon core avoids it but cannot measure branches there.
@@ -51,7 +58,7 @@ jobs:
         env:
           COVERAGE_CORE: sysmon
           COVERAGE_RCFILE: ci/coverage-sysmon.rc
-        run: pytest --cov=pyjch --cov-report=term-missing --cov-fail-under=85
+        run: pytest -p no:pysayme --cov=pyjch --cov-report=term-missing --cov-fail-under=85
 
   oracle:
     # Byte-exact comparison of the JchPlayer render against the sidtrace

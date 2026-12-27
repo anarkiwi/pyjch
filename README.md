@@ -56,7 +56,7 @@ song layout (the structural-export target). The whole-HVSC oracle survey is in
 
 ```bash
 pip install -e ".[dev]"
-./run_tests.sh        # black + pylint + pytest with coverage
+./run_tests.sh        # black + pylint + pysayme + pytest with coverage
 ```
 
 ## License

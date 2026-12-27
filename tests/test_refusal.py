@@ -37,12 +37,7 @@ CELLS = 0x1000  # the code base of the synthetic tune
 
 def _model(patches=()):
     """The synthetic tune with ``(address, bytes)`` patches applied to its image."""
-    data = bytearray(synth.build_psid())
-    start = len(data) - synth.IMAGE_LEN
-    for addr, blob in patches:
-        at = start + addr - synth.LOAD
-        data[at : at + len(blob)] = blob
-    return reader.parse(bytes(data))
+    return reader.parse(synth.patched_psid(patches))
 
 
 def test_the_synthetic_tune_is_played_by_the_spec():

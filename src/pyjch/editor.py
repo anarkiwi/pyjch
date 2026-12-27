@@ -96,20 +96,21 @@ _NP2X = {22: NP22_PROFILE, 23: NP23_PROFILE, 24: NP24_PROFILE, 25: NP25_PROFILE}
 _NP_ALL = {20: NP20_PROFILE, 21: NP21_PROFILE, **_NP2X}
 
 
+def _version_profile(profiles: dict, version: int, missing: str) -> EditorProfile:
+    try:
+        return profiles[version]
+    except KeyError as exc:
+        raise SidParseError(f"{missing} version {version}") from exc
+
+
 def NP2X_PROFILE(version: int) -> EditorProfile:
     """Return the NP22-25 profile for ``version`` (22-25)."""
-    try:
-        return _NP2X[version]
-    except KeyError as exc:
-        raise SidParseError(f"no NP2X profile for version {version}") from exc
+    return _version_profile(_NP2X, version, "no NP2X profile for")
 
 
 def np_profile(version: int) -> EditorProfile:
     """Return the profile for any supported NP version (20, 21, 22-25)."""
-    try:
-        return _NP_ALL[version]
-    except KeyError as exc:
-        raise SidParseError(f"no editor profile for NP version {version}") from exc
+    return _version_profile(_NP_ALL, version, "no editor profile for NP")
 
 
 _MAGIC_RE = re.compile(rb"\d\d\.[0-9A-Za-z]{2}")
@@ -484,6 +485,13 @@ def write_editor_prg(
     return image.to_prg()
 
 
+def _image_byte(image: bytes, load: int, addr: int) -> int:
+    offset = addr - load
+    if not 0 <= offset < len(image):
+        raise SidParseError(f"address ${addr:04X} outside editor image")
+    return image[offset]
+
+
 @dataclass(frozen=True)
 class EditorImage:
     """Song structures recovered from an editor ``.prg`` via its ``$0FA0`` block.
@@ -506,10 +514,7 @@ class EditorImage:
     version: Optional[str] = None  # ``NN.xx``: from the magic, else the file name
 
     def _byte(self, addr: int) -> int:
-        offset = addr - self.load_addr
-        if not 0 <= offset < len(self.image):
-            raise SidParseError(f"address ${addr:04X} outside editor image")
-        return self.image[offset]
+        return _image_byte(self.image, self.load_addr, addr)
 
     def base(self, index: int) -> int:
         """Resolve the ``$0FA0`` pointer word for ``index`` to its table base."""
@@ -552,10 +557,7 @@ def read_editor_prg(
     image = bytes(prg[2:])
 
     def byte(addr: int) -> int:
-        offset = addr - load
-        if not 0 <= offset < len(image):
-            raise SidParseError(f"address ${addr:04X} outside editor image")
-        return image[offset]
+        return _image_byte(image, load, addr)
 
     def word(addr: int) -> int:
         return byte(addr) | (byte(addr + 1) << 8)

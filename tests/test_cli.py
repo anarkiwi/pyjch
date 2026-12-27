@@ -114,51 +114,33 @@ def _driver_prg(tmp_path):
     return driver
 
 
-def test_export_editor_prg(tmp_path):
-    driver = tmp_path / "driver.prg"
-    driver.write_bytes(bytes([0x00, 0x0F]) + make_driver())
+def _editor_export(tmp_path, driver=True):
+    """``(argv, output path)`` of an ``editor-prg`` export of the synthetic tune."""
     out = tmp_path / "tune.prg"
-    assert (
-        _main(
-            [
-                "export",
-                str(_synth_sid(tmp_path)),
-                str(out),
-                "--format",
-                "editor-prg",
-                "--driver",
-                str(driver),
-            ]
-        )
-        == 0
-    )
+    argv = ["export", str(_synth_sid(tmp_path)), str(out), "--format", "editor-prg"]
+    if driver:
+        argv += ["--driver", str(_driver_prg(tmp_path))]
+    return argv, out
+
+
+def test_export_editor_prg(tmp_path):
+    argv, out = _editor_export(tmp_path)
+    assert _main(argv) == 0
     prg = out.read_bytes()
     assert prg[0] | (prg[1] << 8) == 0x0F00
-
-
-def test_export_editor_prg_default_version_follows_input(tmp_path):
-    out = tmp_path / "tune.prg"
-    driver = _driver_prg(tmp_path)
-    argv = ["export", str(_synth_sid(tmp_path)), str(out), "--format", "editor-prg"]
-    argv += ["--driver", str(driver)]
-    assert _main(argv) == 0
-    img = out.read_bytes()[2:]
+    img = prg[2:]
     assert bytes(img[0x0FEE - 0x0F00 : 0x0FEE - 0x0F00 + 5]) == b"20.G4"
     # the 2-byte load address is stripped: the pointer block is not shifted.
     assert img[:0x40] == make_driver()[:0x40]
 
 
 def test_export_editor_prg_cross_version_refused(tmp_path):
-    out = tmp_path / "tune.prg"
-    driver = _driver_prg(tmp_path)
-    argv = ["export", str(_synth_sid(tmp_path)), str(out), "--format", "editor-prg"]
-    argv += ["--driver", str(driver)]
+    argv, _out = _editor_export(tmp_path)
     assert _main(argv + ["--np-version", "22"]) == 1
 
 
 def test_export_editor_prg_driver_checks(tmp_path):
-    out = tmp_path / "tune.prg"
-    argv = ["export", str(_synth_sid(tmp_path)), str(out), "--format", "editor-prg"]
+    argv, out = _editor_export(tmp_path, driver=False)
     assert _main(argv) == 1  # no --driver
     wrong = tmp_path / "wrong.prg"
     wrong.write_bytes(bytes([0x01, 0x08]) + make_driver())

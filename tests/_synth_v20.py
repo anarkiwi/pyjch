@@ -11,7 +11,10 @@ only for the byte-pattern discovery), so it is validated structurally, not
 byte-exactly -- the byte-exact guarantee lives in the HVSC sidtrace oracle tests.
 """
 
+from functools import partial
+
 from pypsid import write_psid
+from pysidtracker import load_prefix as _w
 
 LOAD = 0x1000
 
@@ -32,8 +35,10 @@ IMAGE_LEN = 0x1B00
 INIT_AT = 0x400  # image offset of the executable init routine
 
 
-def _w(addr):
-    return bytes((addr & 0xFF, (addr >> 8) & 0xFF))
+def poke(img, addr, data):
+    """Write ``data`` into the image ``img`` (loaded at ``LOAD``) at address ``addr``."""
+    off = addr - LOAD
+    img[off : off + len(data)] = data
 
 
 def _fragments():
@@ -87,9 +92,7 @@ def build_image(hard_restart=0x09):
         idx = img.index(b"\xa9\x09\x99\x04\xd4")
         img[idx + 1] = hard_restart
 
-    def put(addr, data):
-        off = addr - LOAD
-        img[off : off + len(data)] = data
+    put = partial(poke, img)
 
     # subtune 0: order-list pointers per voice, tempo reload (>=2, fixed tempo).
     put(SUBTUNE, _w(ORDER[0]) + _w(ORDER[1]) + _w(ORDER[2]) + b"\x03\x00")
@@ -171,3 +174,13 @@ def build_psid(hard_restart=0x09, songs=1, start=1):
         songs=songs,
         start_song=start,
     )
+
+
+def patched_psid(patches=()):
+    """The synthetic PSID with ``(address, bytes)`` patches applied to its image."""
+    data = bytearray(build_psid())
+    start = len(data) - IMAGE_LEN
+    for addr, blob in patches:
+        at = start + addr - LOAD
+        data[at : at + len(blob)] = blob
+    return bytes(data)
