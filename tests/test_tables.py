@@ -18,12 +18,7 @@ VOLUME_SLOT = 4  # the synthetic pattern's own volume command, replaced by a pat
 
 def _model(patches):
     """The synthetic tune with ``(address, bytes)`` patches applied to its image."""
-    data = bytearray(synth.build_psid())
-    start = len(data) - synth.IMAGE_LEN
-    for addr, blob in patches:
-        at = start + addr - synth.LOAD
-        data[at : at + len(blob)] = blob
-    return reader.parse(bytes(data))
+    return reader.parse(synth.patched_psid(patches))
 
 
 def _waveforms(note_col, ctrl_col):

@@ -4,24 +4,16 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parent.parent
 TARGETS = ["src/pyjch", "tests", "scripts"]
 
 
-def test_black():
+@pytest.mark.parametrize("tool", [["black", "--check"], ["pylint"]], ids=" ".join)
+def test_lint_tool(tool):
     result = subprocess.run(
-        [sys.executable, "-m", "black", "--check", *TARGETS],
-        cwd=REPO,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
-
-
-def test_pylint():
-    result = subprocess.run(
-        [sys.executable, "-m", "pylint", *TARGETS],
+        [sys.executable, "-m", *tool, *TARGETS],
         cwd=REPO,
         capture_output=True,
         text=True,

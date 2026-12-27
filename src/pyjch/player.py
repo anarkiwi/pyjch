@@ -242,11 +242,6 @@ def v20_layout(model, bases: V20Bases, view: bytes) -> dict:
     addresses, and ``init_<variable>`` for each play variable as the init left it in ``view``.
     """
     base = model.init_addr
-
-    def byte(offset: int, voice: int = 0) -> int:
-        return view[(base + offset + voice) & 0xFFFF]
-
-    voices = range(3)
     layout = {
         "pitch": bases.pitch,
         "wave_note": bases.wave_note,
@@ -261,18 +256,29 @@ def v20_layout(model, bases: V20Bases, view: bytes) -> dict:
         "rearm_sr": bases.rearm_sr,
         "hardrestart": bases.hardrestart,
     }
-    layout.update({f"init_{n}": byte(o) for n, o in SHARED_BYTES.items()})
-    layout.update(
-        {f"init_{n}": [byte(o, x) for x in voices] for n, o in VOICE_BYTES.items()}
-    )
-    layout.update(
-        {
-            f"init_{n}": [byte(lo, x) | byte(hi, x) << 8 for x in voices]
-            for n, (lo, hi) in VOICE_WORDS.items()
-        }
-    )
+    layout.update(_init_cells(view, base, SHARED_BYTES, VOICE_BYTES, VOICE_WORDS))
     layout["wild"] = pitch_tail(bases.pitch, base)
     return layout
+
+
+def _init_cells(view: bytes, base: int, shared: dict, voiced: dict, words: dict):
+    """``init_<variable>`` for each play variable as the init left it in ``view``: the
+    ``shared`` bytes, the per-voice ``voiced`` bytes and the per-voice ``words``, each
+    table mapping a variable to its offset (or low and high offsets) from ``base``."""
+
+    def byte(offset: int, voice: int = 0) -> int:
+        return view[(base + offset + voice) & 0xFFFF]
+
+    voices = range(3)
+    cells = {f"init_{n}": byte(o) for n, o in shared.items()}
+    cells.update({f"init_{n}": [byte(o, x) for x in voices] for n, o in voiced.items()})
+    cells.update(
+        {
+            f"init_{n}": [byte(lo, x) | byte(hi, x) << 8 for x in voices]
+            for n, (lo, hi) in words.items()
+        }
+    )
+    return cells
 
 
 def pitch_tail(pitch: int, base: int) -> list:
@@ -327,11 +333,6 @@ def v0x_layout(song: Song, view: bytes) -> dict:
     """The binding of ``v0x.play`` to a V0x ``song``: its tables and gate immediates, and
     ``init_<variable>`` for each play variable as the init left it in ``view``."""
     base = song.load_addr
-
-    def byte(offset: int, voice: int = 0) -> int:
-        return view[(base + offset + voice) & 0xFFFF]
-
-    voices = range(3)
     layout = {
         "load": base,
         "subptr_lo": song.subptr_lo,
@@ -339,16 +340,7 @@ def v0x_layout(song: Song, view: bytes) -> dict:
         "gate_ctrl": song.gate_ctrl,
         "gateoff_ctrl": song.gateoff_ctrl,
     }
-    layout.update({f"init_{n}": byte(o) for n, o in V0X_SHARED.items()})
-    layout.update(
-        {f"init_{n}": [byte(o, x) for x in voices] for n, o in V0X_BYTES.items()}
-    )
-    layout.update(
-        {
-            f"init_{n}": [byte(lo, x) | byte(hi, x) << 8 for x in voices]
-            for n, (lo, hi) in V0X_WORDS.items()
-        }
-    )
+    layout.update(_init_cells(view, base, V0X_SHARED, V0X_BYTES, V0X_WORDS))
     return layout
 
 

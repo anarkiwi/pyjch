@@ -69,6 +69,9 @@ strict-roots = true
 strict-reasons = true
 vectorize = true
 
+[tool.pysayme.allow]
+"src/pyjch/player.py:spec_binding -> pysidtracker:find_code_all" = "not a copy: both only unpack a helper's result and pass it on; spec_binding builds a SpecBinding, find_code_all searches code"
+
 [tool.coverage.run]
 branch = true
 source = ["pyjch"]

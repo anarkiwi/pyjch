@@ -75,9 +75,16 @@ BODY = [0x85, 0x00]
 NOTES = [0x83, 0x30, 0x00, 0x31, 0x00]
 
 
-@pytest.mark.parametrize("end", [0xA0, 0xC3, 0xFF])
-def test_any_byte_from_a0_restarts_the_order_list(end):
-    assert _trace(BODY + [end], NOTES + [0xFF]) == _trace(BODY + [0xFF], NOTES + [0xFF])
+@pytest.mark.parametrize(
+    "order_end, subpattern_end",
+    [(0xA0, 0xFF), (0xC3, 0xFF), (0xFF, 0x90), (0xFF, 0xB7)],
+)
+def test_an_end_byte_ends_its_stream(order_end, subpattern_end):
+    """Any byte from ``$A0`` restarts the order list as ``$FF`` does, and any byte from
+    ``$90`` returns from the subpattern as ``$FF`` does."""
+    assert _trace(BODY + [order_end], NOTES + [subpattern_end]) == _trace(
+        BODY + [0xFF], NOTES + [0xFF]
+    )
 
 
 def test_a_byte_below_a0_does_not_restart_the_order_list():
@@ -91,11 +98,6 @@ def test_the_order_list_really_restarts():
     pointers = [pointer for _regs, pointer in _trace(BODY + [0xFF], NOTES + [0xFF])]
     start = pointers[0]
     assert start in pointers[1:] and len(set(pointers)) > 1
-
-
-@pytest.mark.parametrize("end", [0x90, 0xB7, 0xFF])
-def test_any_byte_from_90_returns_from_the_subpattern(end):
-    assert _trace(BODY + [0xFF], NOTES + [end]) == _trace(BODY + [0xFF], NOTES + [0xFF])
 
 
 def test_a_duration_byte_is_read_in_the_same_call_and_outlasts_the_subpattern():

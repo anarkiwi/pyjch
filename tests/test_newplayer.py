@@ -10,6 +10,8 @@ from pyjch import newplayer
 from pyjch.errors import SidParseError
 from pyjch.newplayer import NewPlayerModel, classify_version, discover, recover
 
+from tests._synth_v20 import poke as _put
+
 LOAD = 0x1000
 INIT = 0x1000
 PLAY = 0x1003
@@ -21,11 +23,6 @@ PHI = 0x1130  # pattern-pointer high table
 INSTR = 0x1140  # instrument records
 OL0, OL1, OL2 = 0x1160, 0x1170, 0x1180  # per-voice order lists
 PAT0, PAT1 = 0x1190, 0x11A0  # pattern bases
-
-
-def _put(buf, addr, data):
-    off = addr - LOAD
-    buf[off : off + len(data)] = data
 
 
 def _base_image():

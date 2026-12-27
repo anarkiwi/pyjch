@@ -32,6 +32,23 @@ def _image(prg):
     return load, word, byte
 
 
+def _sequence_reader(prg, profile):
+    """``seq_body(index)``: the bytes of an emitted sequence up to its ``$7F`` end."""
+    _load, word, byte = _image(prg)
+    seqlo = word(profile.ptr_addr(profile.idx_seqlo))
+    seqhi = word(profile.ptr_addr(profile.idx_seqhi))
+
+    def seq_body(idx):
+        addr = byte(seqlo + idx) | (byte(seqhi + idx) << 8)
+        out = []
+        while byte(addr) != 0x7F:
+            out.append(byte(addr))
+            addr += 1
+        return out
+
+    return seq_body
+
+
 def _read_ptr(profile, word):
     """Reader for the ``$0FA0`` pointer array: index -> resolved base."""
     return {i: word(profile.ptr_addr(i)) for i in range(0x02, 0x19)}
@@ -240,17 +257,7 @@ def test_long_pattern_split_roundtrip():
 
     prg = editor.write_editor_prg(tune, driver=DRIVER, profile=profile)
     _load, word, byte = _image(prg)
-
-    seqlo = word(profile.ptr_addr(profile.idx_seqlo))
-    seqhi = word(profile.ptr_addr(profile.idx_seqhi))
-
-    def seq_body(idx):
-        addr = byte(seqlo + idx) | (byte(seqhi + idx) << 8)
-        out = []
-        while byte(addr) != 0x7F:
-            out.append(byte(addr))
-            addr += 1
-        return out
+    seq_body = _sequence_reader(prg, profile)
 
     order_base = word(profile.ptr_addr(profile.idx_order[0]))
     addr = order_base
