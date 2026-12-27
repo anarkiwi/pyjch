@@ -32,8 +32,8 @@ def _image(prg):
     return load, word, byte
 
 
-def _sequence_reader(prg, profile):
-    """``seq_body(index)``: the bytes of an emitted sequence up to its ``$7F`` end."""
+def _voice_sequences(prg, profile, voice):
+    """Walk the emitted order list for ``voice`` -> list of chunk-body byte lists."""
     _load, word, byte = _image(prg)
     seqlo = word(profile.ptr_addr(profile.idx_seqlo))
     seqhi = word(profile.ptr_addr(profile.idx_seqhi))
@@ -46,7 +46,13 @@ def _sequence_reader(prg, profile):
             addr += 1
         return out
 
-    return seq_body
+    addr = word(profile.ptr_addr(profile.idx_order[voice]))
+    bodies = []
+    while byte(addr) not in (0xFE, 0xFF):
+        if byte(addr) < 0x80:
+            bodies.append(seq_body(byte(addr)))
+        addr += 1
+    return bodies
 
 
 def _read_ptr(profile, word):
@@ -256,21 +262,10 @@ def test_long_pattern_split_roundtrip():
     )
 
     prg = editor.write_editor_prg(tune, driver=DRIVER, profile=profile)
-    _load, word, byte = _image(prg)
-    seq_body = _sequence_reader(prg, profile)
-
-    order_base = word(profile.ptr_addr(profile.idx_order[0]))
-    addr = order_base
-    seqs = []
-    while byte(addr) not in (0xFE, 0xFF):
-        if byte(addr) < 0x80:
-            seqs.append(byte(addr))
-        addr += 1
-    assert len(seqs) >= 2  # 150 rows -> at least two <=96-row chunks
-    rebuilt = [b for idx in seqs for b in seq_body(idx)]
-    assert rebuilt == body
-    for idx in seqs:
-        assert len(seq_body(idx)) <= 96  # each chunk within the 96-row cap
+    chunks = _voice_sequences(prg, profile, 0)
+    assert len(chunks) >= 2  # 150 rows -> at least two <=96-row chunks
+    assert [b for chunk in chunks for b in chunk] == body
+    assert all(len(chunk) <= 96 for chunk in chunks)  # the 96-row cap
 
 
 def test_missing_table_raises_clear_message():
