@@ -28,7 +28,7 @@ dev = [
     "black>=24",
     "pylint>=3",
     "pypsid>=0.1.1",
-    "pysayme>=0.15",
+    "pysayme>=0.17",
     "pytest>=7",
     "pytest-cov>=4",
     "pytest-xdist>=3",
@@ -68,9 +68,6 @@ roots = ["src", "tests", "scripts"]
 strict-roots = true
 strict-reasons = true
 vectorize = true
-
-[tool.pysayme.allow]
-"src/pyjch/player.py:spec_binding -> pysidtracker:find_code_all" = "not a copy: both only unpack a helper's result and pass it on; spec_binding builds a SpecBinding, find_code_all searches code"
 
 [tool.coverage.run]
 branch = true
