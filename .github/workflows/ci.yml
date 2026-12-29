@@ -103,3 +103,13 @@ jobs:
           # `pysidtracker` CLI. Verify the entry point resolves and the CLI runs.
           python -c "from pysidtracker import discover_formats; assert any(f.name == 'jch' for f in discover_formats()), 'jch format not registered'"
           pysidtracker export --help
+
+  ci:
+    if: always()
+    needs: [test, oracle, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
