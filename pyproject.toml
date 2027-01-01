@@ -32,7 +32,7 @@ dev = [
     "pytest>=7",
     "pytest-cov>=4",
     "pytest-xdist>=3",
-    "vagrant-moses>=0.33.1",
+    "retrochipmap>=0.1.0",
     # Decompress the sidtrace oracle's zstd CSV traces (oracle comparison tests).
     "zstandard>=0.21",
 ]

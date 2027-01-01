@@ -1,7 +1,7 @@
 """The JchPlayer framed into a base register log has the expected clocking."""
 
 import pytest
-from vagrant_moses.memmap import PAL
+from retrochipmap.c64 import PAL
 from pysidtracker import (
     DEFAULT_WRITE_SPACING,
     RegWrite,
